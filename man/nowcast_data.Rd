@@ -45,7 +45,7 @@ quarter.}
 
 \item{roles}{Optional named character vector of cyclical roles
 (`"leading"`, `"coincident"`, `"lagging"`); other indicators get
-`"unknown"`. See [set_role()] and [roles_from_rcli()].}
+`"unknown"`. See [set_role()] and [roles_from_cyclind()].}
 }
 \value{
 A [NowcastData-class] object.

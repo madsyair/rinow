@@ -1,4 +1,4 @@
-# Adding monthly indicators, including composite indexes from 'rcli'.
+# Adding monthly indicators, including composite indexes from 'cyclind'.
 
 #' Convert a monthly series to an indicator table
 #'
@@ -8,16 +8,17 @@
 #'
 #' Methods exist for monthly `ts` objects, for data frames whose first (or
 #' `date`) column holds dates and whose other column holds values, and for
-#' composite indexes built with the 'rcli' package: a `CompositeIndex`, or a
-#' `CliResult` or `CciResult` whose composite is taken. 'rcli' objects are
-#' recognised by their slots, so 'rinow' does not depend on 'rcli'.
+#' composite indexes built with the 'cyclind' package: a `CompositeIndex`, or a
+#' `CliResult` or `CciResult` whose composite is taken. 'cyclind' objects are
+#' recognised by their slots, so 'cyclind' (in Suggests) is only needed to
+#' build them.
 #'
-#' @param x A monthly `ts`, a data frame, or an 'rcli' composite index or
+#' @param x A monthly `ts`, a data frame, or a 'cyclind' composite index or
 #'   result.
-#' @param series For 'rcli' objects: `"index"` (the composite indicator with
+#' @param series For 'cyclind' objects: `"index"` (the composite indicator with
 #'   long-term average 100) or `"cycle"` (the normalised composite cycle).
 #' @param ... Not used.
-#' @return A data frame with columns `date` and `value`. For 'rcli' objects
+#' @return A data frame with columns `date` and `value`. For 'cyclind' objects
 #'   the attribute `"composite"` is `TRUE` and the attribute `"release_lag"`
 #'   holds the largest component release lag in months when the result
 #'   records it.
@@ -74,7 +75,7 @@ setMethod("as_indicator", "ANY", function(x, series = c("index", "cycle"), ...) 
     return(out)
   }
   rinow_abort(sprintf(
-    "Cannot turn an object of class '%s' into an indicator; supply a monthly ts, a data frame or an 'rcli' composite.",
+    "Cannot turn an object of class '%s' into an indicator; supply a monthly ts, a data frame or a 'cyclind' composite.",
     class(x)[1L]
   ), "rinow_error_argument")
 })
@@ -82,10 +83,10 @@ setMethod("as_indicator", "ANY", function(x, series = c("index", "cycle"), ...) 
 #' Add a monthly indicator to nowcasting data
 #'
 #' Adds one monthly series, for example a composite leading or coincident
-#' index built with the 'rcli' package, to a [NowcastData-class] object so
+#' index built with the 'cyclind' package, to a [NowcastData-class] object so
 #' that every model can use it like the other indicators.
 #'
-#' A composite index from 'rcli' is computed on the final data: its trend
+#' A composite index from 'cyclind' is computed on the final data: its trend
 #' filter, component selection and weights use observations that were not
 #' available at earlier dates. [vintage()] only cuts the end of the series,
 #' so pseudo real-time evaluations ([evaluate()]) that use such an index are
@@ -96,17 +97,17 @@ setMethod("as_indicator", "ANY", function(x, series = c("index", "cycle"), ...) 
 #' @param name Name of the new indicator.
 #' @param release_lag Release lag in days after the end of the reference
 #'   month. By default 30 days times the largest component release lag
-#'   (in months) recorded in an 'rcli' result, and otherwise 30 days.
+#'   (in months) recorded in a 'cyclind' result, and otherwise 30 days.
 #' @param transform `"dlog"`, `"diff"` or `"level"`. By default `"diff"`
-#'   for 'rcli' composites (changes in the index) and otherwise `"dlog"` for
+#'   for 'cyclind' composites (changes in the index) and otherwise `"dlog"` for
 #'   positive series and `"diff"` for the rest.
 #' @param label Label shown in tables and the interface.
-#' @param group Group of the indicator; `"composite"` for 'rcli' composites
+#' @param group Group of the indicator; `"composite"` for 'cyclind' composites
 #'   and `"indicator"` otherwise.
 #' @param role Cyclical role (see [set_role()]); by default `"coincident"`
-#'   for a coincident index from 'rcli' (`CciResult`), `"leading"` for a
+#'   for a coincident index from 'cyclind' (`CciResult`), `"leading"` for a
 #'   leading index (`CliResult`) and `"unknown"` otherwise.
-#' @param series For 'rcli' objects: `"index"` or `"cycle"`, see
+#' @param series For 'cyclind' objects: `"index"` or `"cycle"`, see
 #'   [as_indicator()].
 #' @return The [NowcastData-class] object with the new monthly column and
 #'   metadata row.
@@ -172,25 +173,25 @@ add_indicator <- function(data, x, name, release_lag = NULL, transform = NULL, l
   data
 }
 
-#' Take indicator roles from an 'rcli' classification
+#' Take indicator roles from a 'cyclind' classification
 #'
-#' The 'rcli' package classifies candidate series as leading, coincident or
+#' The 'cyclind' package classifies candidate series as leading, coincident or
 #' lagging relative to a reference cycle, at turning points and by
-#' cross-correlation. `roles_from_rcli()` copies those classes into a
+#' cross-correlation. `roles_from_cyclind()` copies those classes into a
 #' [NowcastData-class] object, so that models can be built by role (see
 #' [indicators()] and `shift` in [bridge_model()]).
 #'
 #' `x` can be a `CliResult` or `CciResult`, a `LeadAssessment`, or a data
 #' frame with columns `name` and `class` (and optionally `median_lead`).
-#' Objects are recognised by their slots, so 'rinow' does not depend on
-#' 'rcli'. Candidates that 'rcli' rejected get the role `"unknown"`, or, with
-#' `use_timing = TRUE`, the role implied by their median lead at turning
-#' points: leading when it is at least `band` months, lagging when it is at
-#' most `-band` months, and coincident in between. Indicators missing from
-#' the classification keep their role.
+#' Objects are recognised by their slots, so 'cyclind' (in Suggests) is
+#' only needed to build them. Candidates that 'cyclind' rejected get the
+#' role `"unknown"`, or, with `use_timing = TRUE`, the role implied by their
+#' median lead at turning points: leading when it is at least `band` months,
+#' lagging when it is at most `-band` months, and coincident in between.
+#' Indicators missing from the classification keep their role.
 #'
 #' @param data A [NowcastData-class] object.
-#' @param x An 'rcli' result or assessment, or a data frame.
+#' @param x A 'cyclind' result or assessment, or a data frame.
 #' @param use_timing Classify rejected candidates by their median lead?
 #' @param band Months of lead or lag that separate the roles when
 #'   `use_timing = TRUE`.
@@ -204,17 +205,17 @@ add_indicator <- function(data, x, name, release_lag = NULL, transform = NULL, l
 #'   name = c("x1", "x2", "x3"), class = c("coincident", "leading", "rejected"),
 #'   median_lead = c(0, 3, -4)
 #' )
-#' roles(roles_from_rcli(sim, tab))
-#' roles(roles_from_rcli(sim, tab, use_timing = TRUE))
+#' roles(roles_from_cyclind(sim, tab))
+#' roles(roles_from_cyclind(sim, tab, use_timing = TRUE))
 #' @export
-roles_from_rcli <- function(data, x, use_timing = FALSE, band = 2) {
+roles_from_cyclind <- function(data, x, use_timing = FALSE, band = 2) {
   if (!methods::is(data, "NowcastData")) rinow_abort("`data` must be a NowcastData object.", "rinow_error_argument")
   tab <- x
   if (isS4(tab) && "assessment" %in% methods::slotNames(tab)) tab <- methods::slot(tab, "assessment")
   if (isS4(tab) && "table" %in% methods::slotNames(tab)) tab <- methods::slot(tab, "table")
   if (!is.data.frame(tab) || !all(c("name", "class") %in% names(tab))) {
     rinow_abort(
-      "`x` must be an 'rcli' result or assessment, or a data frame with columns `name` and `class`.",
+      "`x` must be a 'cyclind' result or assessment, or a data frame with columns `name` and `class`.",
       "rinow_error_argument"
     )
   }
@@ -233,4 +234,14 @@ roles_from_rcli <- function(data, x, use_timing = FALSE, band = 2) {
   out <- do.call(set_role, c(list(data), as.list(stats::setNames(role, tab$name))))
   if ("median_lead" %in% names(tab)) attr(out, "leads") <- stats::setNames(tab$median_lead, tab$name)
   out
+}
+
+#' @rdname roles_from_cyclind
+#' @description `roles_from_rcli()` is deprecated: 'rcli' was renamed
+#'   'cyclind'; use `roles_from_cyclind()`.
+#' @export
+roles_from_rcli <- function(data, x, use_timing = FALSE, band = 2) {
+  .Deprecated("roles_from_cyclind", package = "rinow",
+              msg = "'rcli' was renamed 'cyclind'; use roles_from_cyclind() instead of roles_from_rcli().")
+  roles_from_cyclind(data, x, use_timing = use_timing, band = band)
 }

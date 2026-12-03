@@ -66,6 +66,7 @@ ar
 autoregressions
 bayes
 bvar
+cyclind
 dengan
 dfm
 dfms
@@ -91,7 +92,6 @@ nowcasts
 org
 pdb
 pmtb
-rcli
 rf
 rssa
 runApp

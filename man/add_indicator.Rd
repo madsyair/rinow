@@ -25,22 +25,22 @@ add_indicator(
 
 \item{release_lag}{Release lag in days after the end of the reference
 month. By default 30 days times the largest component release lag
-(in months) recorded in an 'rcli' result, and otherwise 30 days.}
+(in months) recorded in a 'cyclind' result, and otherwise 30 days.}
 
 \item{transform}{`"dlog"`, `"diff"` or `"level"`. By default `"diff"`
-for 'rcli' composites (changes in the index) and otherwise `"dlog"` for
+for 'cyclind' composites (changes in the index) and otherwise `"dlog"` for
 positive series and `"diff"` for the rest.}
 
 \item{label}{Label shown in tables and the interface.}
 
-\item{group}{Group of the indicator; `"composite"` for 'rcli' composites
+\item{group}{Group of the indicator; `"composite"` for 'cyclind' composites
 and `"indicator"` otherwise.}
 
-\item{series}{For 'rcli' objects: `"index"` or `"cycle"`, see
+\item{series}{For 'cyclind' objects: `"index"` or `"cycle"`, see
 [as_indicator()].}
 
 \item{role}{Cyclical role (see [set_role()]); by default `"coincident"`
-for a coincident index from 'rcli' (`CciResult`), `"leading"` for a
+for a coincident index from 'cyclind' (`CciResult`), `"leading"` for a
 leading index (`CliResult`) and `"unknown"` otherwise.}
 }
 \value{
@@ -49,11 +49,11 @@ The [NowcastData-class] object with the new monthly column and
 }
 \description{
 Adds one monthly series, for example a composite leading or coincident
-index built with the 'rcli' package, to a [NowcastData-class] object so
+index built with the 'cyclind' package, to a [NowcastData-class] object so
 that every model can use it like the other indicators.
 }
 \details{
-A composite index from 'rcli' is computed on the final data: its trend
+A composite index from 'cyclind' is computed on the final data: its trend
 filter, component selection and weights use observations that were not
 available at earlier dates. [vintage()] only cuts the end of the series,
 so pseudo real-time evaluations ([evaluate()]) that use such an index are

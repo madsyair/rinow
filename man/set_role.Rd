@@ -25,8 +25,8 @@ should enter a nowcasting model: coincident indicators describe the
 quarter being nowcast, leading indicators describe later quarters and can
 enter with a shift (see `shift` in [bridge_model()]), and lagging
 indicators mostly repeat what is already known. `set_role()` records the
-roles, `roles()` returns them and [roles_from_rcli()] takes them from a
-classification made with the 'rcli' package.
+roles, `roles()` returns them and [roles_from_cyclind()] takes them from a
+classification made with the 'cyclind' package.
 }
 \examples{
 sim <- simulate_nowcast_data(seed = 1)
@@ -34,5 +34,5 @@ sim <- set_role(sim, x1 = "coincident", x2 = "leading")
 roles(sim)
 }
 \seealso{
-[roles_from_rcli()], [indicators()]
+[roles_from_cyclind()], [indicators()]
 }
