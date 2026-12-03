@@ -52,7 +52,7 @@ app_text <- function(language = c("id", "en")) {
 model_choices <- c(
   "AR" = "ar", "Bridge" = "bridge", "U-MIDAS" = "umidas", "MIDAS-Almon" = "nealmon",
   "Factor" = "factor", "DFM" = "dfm", "BVAR" = "bvar", "Bayesian DFM (t, SV)" = "bdfm",
-  "LASSO" = "lasso", "Random forest" = "rf", "XGBoost" = "xgb"
+  "LASSO" = "lasso", "Random forest" = "rf", "XGBoost" = "xgb", "Neural network" = "nn"
 )
 
 # Build a model from the interface inputs; returns the model and the R call as text.
@@ -81,6 +81,7 @@ make_model <- function(type, ind, n_lags = 3, n_factors = 1, method = NULL, shif
     lasso = list(model = ml_model(ind, "lasso"), code = sprintf("ml_model(%s, \"lasso\")", q(ind))),
     rf = list(model = ml_model(ind, "rf"), code = sprintf("ml_model(%s, \"rf\")", q(ind))),
     xgb = list(model = ml_model(ind, "xgb"), code = sprintf("ml_model(%s, \"xgb\")", q(ind))),
+    nn = list(model = ml_model(ind, "nn"), code = sprintf("ml_model(%s, \"nn\")", q(ind))),
     rinow_abort("Unknown model type.", "rinow_error_argument")
   )
 }
