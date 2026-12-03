@@ -1,4 +1,4 @@
-# Objects shaped like the 'rcli' classes (rinow recognises them by their slots)
+# Objects shaped like the 'cyclind' classes (rinow recognises them by their slots)
 setClass("MockComposite", representation(index = "ts", cycle = "ts", components = "character"))
 setClass("MockCandidates", representation(meta = "data.frame"))
 setClass("MockResult", representation(candidates = "MockCandidates", composite = "ANY"))
@@ -42,7 +42,7 @@ test_that("vintages respect the release lag of the added indicator", {
   expect_equal(last, as.Date("2015-06-01"))
 })
 
-test_that("'rcli'-shaped composites are recognised and flagged", {
+test_that("'cyclind'-shaped composites are recognised and flagged", {
   idx <- mock_index(sim)
   comp <- new("MockComposite", index = idx, cycle = idx - 100, components = c("a", "b"))
   res <- new("MockResult",

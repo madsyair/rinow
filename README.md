@@ -68,13 +68,13 @@ run_app()
 | Bottom-up (GDPNow-type) | `bottom_up_model()` | Higgins (2014) |
 | Combinations | `combination_model()`, `combine_nowcasts()` | Timmermann (2006) |
 
-## Composite indexes from rcli
+## Composite indexes from cyclind
 
 Composite leading (CLI) and coincident (CCI) indexes built with
-[rcli](https://github.com/madsyair/rcli) can serve as monthly indicators:
+[cyclind](https://github.com/madsyair/cyclind) can serve as monthly indicators:
 
 ```r
-library(rcli)
+library(cyclind)   # remotes::install_github("madsyair/cyclind")
 cli <- cli_build(cli_candidates(panel, "reference", meta = meta))
 cci <- cci_build(cli)
 dat <- add_indicator(idn_nowcast, cli, "cli")
@@ -88,11 +88,11 @@ that use them are optimistic; `add_indicator()` prints a reminder.
 ## Leading, coincident and lagging indicators
 
 Indicators can be tagged with their cyclical role, for example from the
-classification made by rcli, and models can be built by role:
+classification made by cyclind, and models can be built by role:
 
 ```r
 res <- cli_build(cli_candidates(panel, "reference", meta = meta), oecd_spec())
-dat <- roles_from_rcli(idn_nowcast, res)
+dat <- roles_from_cyclind(idn_nowcast, res)
 indicators(dat, role = "coincident")
 lead <- attr(dat, "leads")[indicators(dat, role = "leading")]
 bridge_model(indicators(dat, role = c("coincident", "leading")),

@@ -49,6 +49,7 @@ Imports:
     utils
 Suggests:
     BVAR,
+    cyclind,
     dfms,
     forecast,
     glmnet,
@@ -63,6 +64,8 @@ Suggests:
     testthat (>= 3.0.0),
     xgboost
 VignetteBuilder: knitr
+Remotes:
+    madsyair/cyclind
 Config/testthat/edition: 3
 LazyData: true
 Config/roxygen2/version: 8.1.1

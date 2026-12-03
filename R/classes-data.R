@@ -84,7 +84,7 @@ setValidity("NowcastData", function(object) {
 #' @param labels,groups Optional named character vectors of labels and groups.
 #' @param roles Optional named character vector of cyclical roles
 #'   (`"leading"`, `"coincident"`, `"lagging"`); other indicators get
-#'   `"unknown"`. See [set_role()] and [roles_from_rcli()].
+#'   `"unknown"`. See [set_role()] and [roles_from_cyclind()].
 #' @param target_transform `"dlog"` or `"level"`.
 #' @return A [NowcastData-class] object.
 #' @examples
@@ -164,14 +164,14 @@ indicator_roles <- c("leading", "coincident", "lagging", "unknown")
 #' quarter being nowcast, leading indicators describe later quarters and can
 #' enter with a shift (see `shift` in [bridge_model()]), and lagging
 #' indicators mostly repeat what is already known. `set_role()` records the
-#' roles, `roles()` returns them and [roles_from_rcli()] takes them from a
-#' classification made with the 'rcli' package.
+#' roles, `roles()` returns them and [roles_from_cyclind()] takes them from a
+#' classification made with the 'cyclind' package.
 #'
 #' @param x A [NowcastData-class] object.
 #' @param ... Named roles, for example `exports = "coincident"`.
 #' @return `set_role()` returns the updated object; `roles()` returns a
 #'   named character vector (`"unknown"` for indicators without a role).
-#' @seealso [roles_from_rcli()], [indicators()]
+#' @seealso [roles_from_cyclind()], [indicators()]
 #' @examples
 #' sim <- simulate_nowcast_data(seed = 1)
 #' sim <- set_role(sim, x1 = "coincident", x2 = "leading")

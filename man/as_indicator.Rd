@@ -16,16 +16,16 @@ as_indicator(x, ...)
 \S4method{as_indicator}{ANY}(x, series = c("index", "cycle"), ...)
 }
 \arguments{
-\item{x}{A monthly `ts`, a data frame, or an 'rcli' composite index or
+\item{x}{A monthly `ts`, a data frame, or a 'cyclind' composite index or
 result.}
 
 \item{...}{Not used.}
 
-\item{series}{For 'rcli' objects: `"index"` (the composite indicator with
+\item{series}{For 'cyclind' objects: `"index"` (the composite indicator with
 long-term average 100) or `"cycle"` (the normalised composite cycle).}
 }
 \value{
-A data frame with columns `date` and `value`. For 'rcli' objects
+A data frame with columns `date` and `value`. For 'cyclind' objects
   the attribute `"composite"` is `TRUE` and the attribute `"release_lag"`
   holds the largest component release lag in months when the result
   records it.
@@ -38,9 +38,10 @@ A data frame with columns `date` and `value`. For 'rcli' objects
 \details{
 Methods exist for monthly `ts` objects, for data frames whose first (or
 `date`) column holds dates and whose other column holds values, and for
-composite indexes built with the 'rcli' package: a `CompositeIndex`, or a
-`CliResult` or `CciResult` whose composite is taken. 'rcli' objects are
-recognised by their slots, so 'rinow' does not depend on 'rcli'.
+composite indexes built with the 'cyclind' package: a `CompositeIndex`, or a
+`CliResult` or `CciResult` whose composite is taken. 'cyclind' objects are
+recognised by their slots, so 'cyclind' (in Suggests) is only needed to
+build them.
 }
 \examples{
 x <- ts(c(100, 101, 103, 102), start = c(2024, 11), frequency = 12)

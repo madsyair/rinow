@@ -29,26 +29,26 @@ test_that("nowcast_data accepts roles and older objects without a role column st
 setClass("MockAssessment", representation(table = "data.frame"))
 setClass("MockCliResult", representation(assessment = "MockAssessment"))
 
-test_that("roles are taken from an rcli-shaped classification", {
+test_that("roles are taken from an cyclind-shaped classification", {
   tab <- data.frame(
     name = c("x1", "x2", "x3", "x4", "other"),
     class = c("coincident", "leading", "rejected", "rejected", "lagging"),
     median_lead = c(0, 4, -5, 1, -3)
   )
-  r1 <- roles_from_rcli(sim, tab)
+  r1 <- roles_from_cyclind(sim, tab)
   expect_equal(unname(roles(r1)[c("x1", "x2", "x3", "x4", "x5")]), c("coincident", "leading", "unknown", "unknown", "unknown"))
   expect_equal(attr(r1, "leads")[["x2"]], 4)
-  r2 <- roles_from_rcli(sim, tab, use_timing = TRUE)
+  r2 <- roles_from_cyclind(sim, tab, use_timing = TRUE)
   expect_equal(unname(roles(r2)[c("x3", "x4")]), c("lagging", "coincident"))
-  r3 <- roles_from_rcli(sim, tab, use_timing = TRUE, band = 1)
+  r3 <- roles_from_cyclind(sim, tab, use_timing = TRUE, band = 1)
   expect_equal(roles(r3)[["x4"]], "leading")
   res <- new("MockCliResult", assessment = new("MockAssessment", table = tab))
-  expect_equal(roles(roles_from_rcli(sim, res)), roles(r1))
-  expect_equal(roles(roles_from_rcli(sim, res@assessment)), roles(r1))
-  expect_error(roles_from_rcli(sim, list()), class = "rinow_error_argument")
-  expect_error(roles_from_rcli(sim, data.frame(name = "zz", class = "leading")), class = "rinow_error_data")
-  expect_error(roles_from_rcli(sim, tab, band = 0), class = "rinow_error_argument")
-  expect_error(roles_from_rcli(sim@monthly, tab), class = "rinow_error_argument")
+  expect_equal(roles(roles_from_cyclind(sim, res)), roles(r1))
+  expect_equal(roles(roles_from_cyclind(sim, res@assessment)), roles(r1))
+  expect_error(roles_from_cyclind(sim, list()), class = "rinow_error_argument")
+  expect_error(roles_from_cyclind(sim, data.frame(name = "zz", class = "leading")), class = "rinow_error_data")
+  expect_error(roles_from_cyclind(sim, tab, band = 0), class = "rinow_error_argument")
+  expect_error(roles_from_cyclind(sim@monthly, tab), class = "rinow_error_argument")
 })
 
 test_that("add_indicator records a role", {

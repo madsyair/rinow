@@ -1,5 +1,13 @@
 # rinow (development version)
 
+* Composite indexes and classifications now come from 'cyclind', the new
+  name of 'rcli'. `roles_from_rcli()` is renamed `roles_from_cyclind()`;
+  the old name still works but is deprecated. 'cyclind' is listed in
+  Suggests (installed from GitHub with
+  `remotes::install_github("madsyair/cyclind")`), and new tests build a
+  composite and a classification with 'cyclind' when it is installed.
+  'cyclind' objects are still recognised by their slots, so 'rinow' works
+  without it.
 * Indicators now carry a cyclical role (leading, coincident, lagging or
   unknown): `nowcast_data(roles = )`, `set_role()`, `roles()` and
   `indicators(x, role = )`. `roles_from_rcli()` copies the classification
