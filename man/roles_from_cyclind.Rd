@@ -2,7 +2,7 @@
 % Please edit documentation in R/indicators.R
 \name{roles_from_cyclind}
 \alias{roles_from_cyclind}
-\alias{roles_from_rcli}
+\alias{roles_from_rcli}
 \title{Take indicator roles from a 'cyclind' classification}
 \usage{
 roles_from_cyclind(data, x, use_timing = FALSE, band = 2)
@@ -32,7 +32,7 @@ cross-correlation. `roles_from_cyclind()` copies those classes into a
 [indicators()] and `shift` in [bridge_model()]).
 
 `roles_from_rcli()` is deprecated: 'rcli' was renamed
-'cyclind'; use `roles_from_cyclind()`.
+  'cyclind'; use `roles_from_cyclind()`.
 }
 \details{
 `x` can be a `CliResult` or `CciResult`, a `LeadAssessment`, or a data
