@@ -38,8 +38,8 @@ test_that("the Bayesian DFM samples the nowcast distribution", {
 })
 
 test_that("machine-learning models nowcast", {
-  for (m in c("lasso", "enet", "rf", "xgb", "sglasso")) {
-    pkg <- c(lasso = "glmnet", enet = "glmnet", rf = "ranger", xgb = "xgboost", sglasso = "midasml")[[m]]
+  for (m in c("lasso", "enet", "rf", "xgb", "sglasso", "nn")) {
+    pkg <- c(lasso = "glmnet", enet = "glmnet", rf = "ranger", xgb = "xgboost", sglasso = "midasml", nn = "nnet")[[m]]
     skip_if_not_installed(pkg)
     r <- nowcast(ml_model(c("x1", "x2", "x3"), m), sim_v, sim_target)
     expect_true(is.finite(r@point), label = m)
@@ -76,4 +76,30 @@ test_that("bottom-up combination weights use aligned in-sample fits", {
   r <- nowcast(m, sim_v, sim_target)
   # x1 and x2 carry the factor, so the bridge must get positive weight for c1
   expect_gt(r@details$components$c1[["weight"]], 0)
+})
+
+test_that("the neural network is reproducible and leaves the random stream alone", {
+  skip_if_not_installed("nnet")
+  m <- ml_model(c("x1", "x2", "x3"), "nn", hidden = 2)
+  expect_equal(m@name, "Neural network")
+  set.seed(42)
+  before <- .Random.seed
+  r1 <- nowcast(m, sim_v, sim_target)
+  expect_identical(.Random.seed, before)
+  r2 <- nowcast(m, sim_v, sim_target)
+  expect_equal(r1@point, r2@point)
+  expect_true(is.finite(r1@point))
+  fit <- r1@details$fit
+  expect_length(fit$nets, 10L)
+  expect_true(fit$decay %in% c(0.01, 0.1, 1))
+  expect_equal(fit$decay, as.numeric(names(which.min(fit$cv_mse))))
+  expect_error(ml_model("x1", "nn", hidden = 0), "hidden")
+  expect_error(ml_model("x1", "nn", hidden = 1.5), "hidden")
+})
+
+test_that("the neural network takes part in pseudo real-time evaluation", {
+  skip_if_not_installed("nnet")
+  ev <- evaluate(ml_model(c("x1", "x2"), "nn", hidden = 2), sim, nowcast_schedule("2014Q3", "2014Q4"))
+  expect_equal(ev@model, "Neural network")
+  expect_true(all(is.finite(ev@results$nowcast)))
 })

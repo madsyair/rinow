@@ -6,22 +6,26 @@
 \usage{
 ml_model(
   indicators,
-  method = c("lasso", "enet", "rf", "xgb", "sglasso"),
+  method = c("lasso", "enet", "rf", "xgb", "sglasso", "nn"),
   n_lags = 3,
   min_leaf = 5,
-  name = NULL
+  name = NULL,
+  hidden = 3
 )
 }
 \arguments{
 \item{indicators}{Monthly indicators.}
 
-\item{method}{One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`.}
+\item{method}{One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`,
+`"nn"`.}
 
 \item{n_lags}{Monthly lags per indicator (`"sglasso"` uses six).}
 
 \item{min_leaf}{Minimum child weight of 'xgboost' trees.}
 
 \item{name}{Label.}
+
+\item{hidden}{Hidden units of the neural network (`"nn"`).}
 }
 \value{
 An `MLModel` object.
@@ -39,7 +43,14 @@ cross-validation over five consecutive time blocks, never random folds.
 * `"sglasso"`: sparse-group LASSO MIDAS with 'midasml' (Babii, Ghysels and
   Striaukas 2022): six lags per indicator projected on Legendre
   polynomials of degree two, one group per indicator.
+* `"nn"`: feed-forward neural network (one hidden layer of `hidden`
+  units, linear output) with 'nnet', on standardised features and target.
+  The weight decay is chosen from 0.01, 0.1 and 1 by the same time-block
+  cross-validation, and the nowcast averages ten networks started from
+  different random weights (seeds 1 to 10), which makes it stable and
+  reproducible. The session's random number stream is left unchanged.
 }
 \examples{
 ml_model(c("x1", "x2"), "lasso")
+ml_model(c("x1", "x2"), "nn", hidden = 2)
 }

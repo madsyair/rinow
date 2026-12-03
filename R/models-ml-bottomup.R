@@ -14,28 +14,37 @@
 #' * `"sglasso"`: sparse-group LASSO MIDAS with 'midasml' (Babii, Ghysels and
 #'   Striaukas 2022): six lags per indicator projected on Legendre
 #'   polynomials of degree two, one group per indicator.
+#' * `"nn"`: feed-forward neural network (one hidden layer of `hidden`
+#'   units, linear output) with 'nnet', on standardised features and target.
+#'   The weight decay is chosen from 0.01, 0.1 and 1 by the same time-block
+#'   cross-validation, and the nowcast averages ten networks started from
+#'   different random weights (seeds 1 to 10), which makes it stable and
+#'   reproducible. The session's random number stream is left unchanged.
 #'
 #' @param indicators Monthly indicators.
-#' @param method One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`.
+#' @param method One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`,
+#'   `"nn"`.
 #' @param n_lags Monthly lags per indicator (`"sglasso"` uses six).
 #' @param min_leaf Minimum child weight of 'xgboost' trees.
+#' @param hidden Hidden units of the neural network (`"nn"`).
 #' @param name Label.
 #' @return An `MLModel` object.
 #' @examples
 #' ml_model(c("x1", "x2"), "lasso")
+#' ml_model(c("x1", "x2"), "nn", hidden = 2)
 #' @export
-ml_model <- function(indicators, method = c("lasso", "enet", "rf", "xgb", "sglasso"), n_lags = 3, min_leaf = 5,
-                     name = NULL) {
+ml_model <- function(indicators, method = c("lasso", "enet", "rf", "xgb", "sglasso", "nn"), n_lags = 3, min_leaf = 5,
+                     name = NULL, hidden = 3) {
   method <- match.arg(method)
   if (is.null(name)) {
     name <- c(
       lasso = "LASSO", enet = "Elastic net", rf = "Random forest", xgb = "XGBoost",
-      sglasso = "sg-LASSO"
+      sglasso = "sg-LASSO", nn = "Neural network"
     )[[method]]
   }
   methods::new("MLModel",
     name = name, indicators = as.character(indicators), method = method,
-    n_lags = if (method == "sglasso") 6 else n_lags, min_leaf = min_leaf
+    n_lags = if (method == "sglasso") 6 else n_lags, min_leaf = min_leaf, hidden = hidden
   )
 }
 
@@ -52,7 +61,9 @@ ml_features <- function(v, target, indicators, J) {
 
 #' @rdname nowcast
 setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...) {
-  pkg <- c(lasso = "glmnet", enet = "glmnet", rf = "ranger", xgb = "xgboost", sglasso = "midasml")[[model@method]]
+  pkg <- c(
+    lasso = "glmnet", enet = "glmnet", rf = "ranger", xgb = "xgboost", sglasso = "midasml", nn = "nnet"
+  )[[model@method]]
   need_package(pkg, paste("The", model@name, "model"))
   v <- prepare_vintage(data, as_of)
   target <- check_target(v, target)
@@ -84,6 +95,10 @@ setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...)
       data = xgboost::xgb.DMatrix(Xl, label = yl), nrounds = 200, verbose = 0
     )
     point <- stats::predict(fit, xgboost::xgb.DMatrix(xb))
+  } else if (model@method == "nn") {
+    nn <- nn_fit(Xl, yl, xb, model@hidden, folds)
+    fit <- nn$fit
+    point <- nn$point
   } else {
     B <- midasml::lb(2, a = 0, b = 1, jmax = 6)
     proj <- function(M) do.call(cbind, lapply(model@indicators, function(k) M[, paste0(k, "_L", 0:5), drop = FALSE] %*% B))
@@ -102,6 +117,46 @@ setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...)
   s <- stats::sd(yl - mean(yl)) # rough scale: ML models give no interval; report the target's dispersion
   new_result(model, v, target, point, details = list(fit = fit, importance = imp, dispersion = s))
 })
+
+# Neural network for ml_model(method = "nn"): standardised features and target,
+# weight decay by time-block cross-validation, average of `n_nets` networks.
+nn_fit <- function(Xl, yl, xb, hidden, folds, decays = c(0.01, 0.1, 1), n_nets = 10L) {
+  keep <- apply(Xl, 2L, stats::sd) > 0
+  Xl <- Xl[, keep, drop = FALSE]
+  xb <- xb[, keep, drop = FALSE]
+  mx <- colMeans(Xl)
+  sx <- apply(Xl, 2L, stats::sd)
+  my <- mean(yl)
+  sy <- stats::sd(yl)
+  Z <- scale(Xl, mx, sx)
+  zb <- scale(xb, mx, sx)
+  zy <- (yl - my) / sy
+  fit_avg <- function(Z, zy, decay, n) {
+    lapply(seq_len(n), function(s) {
+      with_seed(s, nnet::nnet(Z, zy,
+        size = hidden, decay = decay, linout = TRUE, maxit = 500, trace = FALSE
+      ))
+    })
+  }
+  pred_avg <- function(nets, Z) {
+    P <- vapply(nets, function(m) as.numeric(stats::predict(m, Z)), numeric(nrow(Z)))
+    rowMeans(matrix(P, nrow = nrow(Z)))
+  }
+  cv <- vapply(decays, function(d) {
+    err <- unlist(lapply(unique(folds), function(f) {
+      tr <- folds != f
+      nets <- fit_avg(Z[tr, , drop = FALSE], zy[tr], d, 3L)
+      zy[!tr] - pred_avg(nets, Z[!tr, , drop = FALSE])
+    }))
+    mean(err^2)
+  }, numeric(1))
+  decay <- decays[which.min(cv)]
+  nets <- fit_avg(Z, zy, decay, n_nets)
+  list(
+    point = my + sy * pred_avg(nets, zb),
+    fit = list(nets = nets, decay = decay, cv_mse = stats::setNames(cv, decays), hidden = hidden)
+  )
+}
 
 # ----------------------------------------------------------- bottom-up -----
 

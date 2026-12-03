@@ -69,9 +69,11 @@ Gaussian errors).}
 
 \item{\code{reference}}{Indicator whose loading is fixed at one.}
 
-\item{\code{method}}{`"lasso"`, `"enet"`, `"rf"`, `"xgb"` or `"sglasso"`.}
+\item{\code{method}}{`"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"` or `"nn"`.}
 
 \item{\code{min_leaf}}{Minimum observations per leaf (`"xgb"`).}
+
+\item{\code{hidden}}{Hidden units of the neural network (`"nn"`).}
 
 \item{\code{components}}{Named character vector of component signs (`"+"` or `"-"`).}
 

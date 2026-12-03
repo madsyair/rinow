@@ -206,3 +206,15 @@ quantiles_or_na <- function(draw, probs) {
   }
   as.numeric(stats::quantile(draw, probs, na.rm = TRUE))
 }
+
+# Evaluate `expr` with the random seed `seed`, then restore the session's
+# random number stream (or remove it if there was none).
+with_seed <- function(seed, expr) {
+  env <- globalenv()
+  had <- exists(".Random.seed", envir = env, inherits = FALSE)
+  if (had) old <- get(".Random.seed", envir = env, inherits = FALSE)
+  on.exit(if (had) assign(".Random.seed", old, envir = env) else
+    if (exists(".Random.seed", envir = env, inherits = FALSE)) rm(".Random.seed", envir = env))
+  set.seed(seed)
+  expr
+}

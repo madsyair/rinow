@@ -57,6 +57,7 @@ Suggests:
     Matrix,
     midasml,
     midasr,
+    nnet,
     ranger,
     rmarkdown,
     shiny,

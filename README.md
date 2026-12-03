@@ -21,7 +21,7 @@ remotes::install_github("madsyair/rinow")
 ```
 
 The model families rely on packages listed in `Suggests` (`dfms`, `BVAR`,
-`midasr`, `glmnet`, `ranger`, `xgboost`, `midasml`, `stochvol`, `Matrix`,
+`midasr`, `glmnet`, `ranger`, `xgboost`, `midasml`, `nnet`, `stochvol`, `Matrix`,
 `shiny`). `rinow` installs without them and tells you which one to install
 when a model needs it. To install everything at once:
 
@@ -64,7 +64,7 @@ run_app()
 | Mixed-frequency DFM with news | `dfm_model()`, `dfm_news()` | Banbura and Modugno (2014) |
 | Conditional BVAR | `bvar_model()` | Giannone, Lenza and Primiceri (2015) |
 | Bayesian DFM with t errors and SV | `bayes_dfm_model()` | Antolin-Diaz, Drechsel and Petrella (2024) |
-| Machine learning (LASSO, elastic net, random forest, XGBoost, sg-LASSO MIDAS) | `ml_model()` | Babii, Ghysels and Striaukas (2022) |
+| Machine learning (LASSO, elastic net, random forest, XGBoost, sg-LASSO MIDAS, neural network) | `ml_model()` | Babii, Ghysels and Striaukas (2022) |
 | Bottom-up (GDPNow-type) | `bottom_up_model()` | Higgins (2014) |
 | Combinations | `combination_model()`, `combine_nowcasts()` | Timmermann (2006) |
 
