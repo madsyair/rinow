@@ -88,11 +88,16 @@ setClass("BayesDFMModel",
 #' @slot method `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"` or `"nn"`.
 #' @slot min_leaf Minimum observations per leaf (`"xgb"`).
 #' @slot hidden Hidden units of the neural network (`"nn"`).
+#' @slot basis `"none"` or `"legendre"` (lag polynomial features).
+#' @slot degree Degree of the Legendre polynomials.
 #' @exportClass MLModel
 setClass("MLModel",
   contains = "NowcastModel",
-  representation(method = "character", n_lags = "numeric", min_leaf = "numeric", hidden = "numeric"),
-  prototype(hidden = 3)
+  representation(
+    method = "character", n_lags = "numeric", min_leaf = "numeric", hidden = "numeric",
+    basis = "character", degree = "numeric"
+  ),
+  prototype(hidden = 3, basis = "none", degree = 2)
 )
 
 #' @rdname NowcastModel-class
@@ -141,6 +146,16 @@ setValidity("MLModel", function(object) {
   if (length(object@hidden) != 1L || !is.finite(object@hidden) || object@hidden < 1 ||
     object@hidden != round(object@hidden)) {
     return("`hidden` must be one positive whole number.")
+  }
+  if (length(object@basis) != 1L || !object@basis %in% c("none", "legendre")) {
+    return("`basis` must be \"none\" or \"legendre\".")
+  }
+  if (length(object@degree) != 1L || !is.finite(object@degree) || object@degree < 0 ||
+    object@degree != round(object@degree)) {
+    return("`degree` must be one non-negative whole number.")
+  }
+  if (object@basis == "legendre" && object@degree >= object@n_lags) {
+    return("With `basis = \"legendre\"`, `degree` must be smaller than `n_lags`.")
   }
   TRUE
 })
