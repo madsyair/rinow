@@ -332,7 +332,8 @@ stationary_panel <- function(v, target = NULL, start = NULL) {
 
 # Quarterly regressor of one indicator for bridge-type models: the ragged edge
 # is filled by AR forecasts of the stationary series, levels are rebuilt,
-# averaged by quarter and turned into growth (dlog) or changes.
+# averaged by quarter and transformed like the monthly series: growth (dlog),
+# changes (diff) or the quarterly average itself (level).
 bridge_regressor <- function(v, name, target, filled = NULL, shift = 0L) {
   tr <- v@meta$transform[v@meta$name == name]
   target <- quarter_start(target)
@@ -373,6 +374,6 @@ bridge_regressor <- function(v, name, target, filled = NULL, shift = 0L) {
   inside <- first:length(dates)
   if (anyNA(x[inside])) x[inside] <- stats::approx(inside[!is.na(x[inside])], x[inside][!is.na(x[inside])], inside, rule = 2)$y
   qq <- to_quarterly(dates, x)
-  qq$value <- if (tr == "dlog") transform_series(qq$value, "dlog") else transform_series(qq$value, "diff")
+  qq$value <- transform_series(qq$value, tr)
   qq
 }

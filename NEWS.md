@@ -1,5 +1,10 @@
 # rinow (development version)
 
+* Bug fix: bridge equations, quarterly factor models (diffusion indexes)
+  and the bottom-up model now respect `transform = "level"`. Before, the
+  quarterly average of a `"level"` indicator was always differenced, so
+  these models used its change instead of its level. `"dlog"` and
+  `"diff"` indicators, MIDAS models and the benchmarks are unaffected.
 * Composite indexes and classifications now come from 'cyclind', the new
   name of 'rcli'. `roles_from_rcli()` is renamed `roles_from_cyclind()`;
   the old name still works but is deprecated. 'cyclind' is listed in
