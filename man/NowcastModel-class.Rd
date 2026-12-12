@@ -75,6 +75,10 @@ Gaussian errors).}
 
 \item{\code{hidden}}{Hidden units of the neural network (`"nn"`).}
 
+\item{\code{basis}}{`"none"` or `"legendre"` (lag polynomial features).}
+
+\item{\code{degree}}{Degree of the Legendre polynomials.}
+
 \item{\code{components}}{Named character vector of component signs (`"+"` or `"-"`).}
 
 \item{\code{map}}{Named list: indicators of the bridge equation of each modelled

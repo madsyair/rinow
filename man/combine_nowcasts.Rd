@@ -7,10 +7,11 @@
 \usage{
 combine_nowcasts(
   ...,
-  method = c("mean", "median", "inverse_mse"),
+  method = c("mean", "median", "inverse_mse", "stack"),
   window = 12,
   target_lag = 45,
-  name = NULL
+  name = NULL,
+  shrink = 0.5
 )
 
 \method{as.data.frame}{Evaluation}(x, row.names = NULL, optional = FALSE, ...)
@@ -18,13 +19,15 @@ combine_nowcasts(
 \arguments{
 \item{...}{[Evaluation-class] objects (or a list).}
 
-\item{method}{`"mean"`, `"median"` or `"inverse_mse"`.}
+\item{method}{`"mean"`, `"median"`, `"inverse_mse"` or `"stack"`.}
 
 \item{window}{Number of past targets for the weights.}
 
 \item{target_lag}{Release lag of the target in days.}
 
 \item{name}{Label of the combination.}
+
+\item{shrink}{Penalty towards equal weights for `"stack"`.}
 
 \item{x}{An [Evaluation-class] object.}
 
@@ -40,10 +43,22 @@ error over the last `window` targets whose actual value was released
 before the nowcast date, at the same calendar position, so no future
 information is used.
 }
+\details{
+`"stack"` learns the combination instead (stacked regression, Breiman
+1996): at each nowcast date, non-negative weights that sum to one
+minimise the squared error of the combined past nowcasts over the same
+window, with a ridge penalty `shrink` that pulls the weights towards equal
+weights (the penalty is scaled by the mean squared error of the equal-weight
+combination, so `shrink = 0` is unpenalised stacking and large values give
+the mean). With fewer than `max(6, models + 1)` past targets the mean is
+used. The weights of every row are returned in the attribute `"weights"`
+of the results.
+}
 \examples{
 sim <- simulate_nowcast_data(n_years = 15, seed = 1)
 s <- nowcast_schedule("2010Q1", "2014Q4")
 e1 <- evaluate(ar_model(), sim, s)
 e2 <- evaluate(bridge_model("x1"), sim, s)
 accuracy(combine_nowcasts(e1, e2))
+accuracy(combine_nowcasts(e1, e2, method = "stack"))
 }

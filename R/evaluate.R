@@ -152,10 +152,21 @@ dm_test <- function(x, y, exclude = NULL) {
 #' before the nowcast date, at the same calendar position, so no future
 #' information is used.
 #'
+#' `"stack"` learns the combination instead (stacked regression, Breiman
+#' 1996): at each nowcast date, non-negative weights that sum to one
+#' minimise the squared error of the combined past nowcasts over the same
+#' window, with a ridge penalty `shrink` that pulls the weights towards equal
+#' weights (the penalty is scaled by the mean squared error of the equal-weight
+#' combination, so `shrink = 0` is unpenalised stacking and large values give
+#' the mean). With fewer than `max(6, models + 1)` past targets the mean is
+#' used. The weights of every row are returned in the attribute `"weights"`
+#' of the results.
+#'
 #' @param ... [Evaluation-class] objects (or a list).
-#' @param method `"mean"`, `"median"` or `"inverse_mse"`.
+#' @param method `"mean"`, `"median"`, `"inverse_mse"` or `"stack"`.
 #' @param window Number of past targets for the weights.
 #' @param target_lag Release lag of the target in days.
+#' @param shrink Penalty towards equal weights for `"stack"`.
 #' @param name Label of the combination.
 #' @return An [Evaluation-class] object.
 #' @examples
@@ -164,10 +175,14 @@ dm_test <- function(x, y, exclude = NULL) {
 #' e1 <- evaluate(ar_model(), sim, s)
 #' e2 <- evaluate(bridge_model("x1"), sim, s)
 #' accuracy(combine_nowcasts(e1, e2))
+#' accuracy(combine_nowcasts(e1, e2, method = "stack"))
 #' @export
-combine_nowcasts <- function(..., method = c("mean", "median", "inverse_mse"), window = 12, target_lag = 45,
-                             name = NULL) {
+combine_nowcasts <- function(..., method = c("mean", "median", "inverse_mse", "stack"), window = 12,
+                             target_lag = 45, name = NULL, shrink = 0.5) {
   method <- match.arg(method)
+  if (length(shrink) != 1L || !is.finite(shrink) || shrink < 0) {
+    rinow_abort("`shrink` must be one non-negative number.", "rinow_error_argument")
+  }
   d <- eval_frame(...)
   models <- unique(d$model)
   key <- paste(d$target, d$position)
@@ -193,6 +208,25 @@ combine_nowcasts <- function(..., method = c("mean", "median", "inverse_mse"), w
       sum(w[ok] * M[i, ok]) / sum(w[ok])
     }, 0)
   }
+  weights <- NULL
+  if (method == "stack") {
+    released <- period_end(base$target, 3L) + target_lag
+    weights <- matrix(NA_real_, nrow(base), length(models), dimnames = list(NULL, models))
+    nc <- vapply(seq_len(nrow(base)), function(i) {
+      ok <- !is.na(M[i, ])
+      past <- which(base$position == base$position[i] & released <= base$as_of[i] & !is.na(base$actual))
+      past <- past[stats::complete.cases(M[past, ok, drop = FALSE])]
+      past <- utils::tail(past[order(base$target[past])], window)
+      w <- rep(0, length(models))
+      if (length(past) < max(6L, sum(ok) + 1L)) {
+        w[ok] <- 1 / sum(ok)
+      } else {
+        w[ok] <- stack_weights(M[past, ok, drop = FALSE], base$actual[past], shrink)
+      }
+      weights[i, ] <<- w
+      sum(w[ok] * M[i, ok])
+    }, 0)
+  }
   if (is.null(name)) name <- paste0("Combination (", method, ")")
   out <- data.frame(base[, c("target", "position", "as_of")],
     model = name, nowcast = as.numeric(nc),
@@ -200,7 +234,26 @@ combine_nowcasts <- function(..., method = c("mean", "median", "inverse_mse"), w
   )
   out$error <- out$nowcast - out$actual
   rownames(out) <- NULL
+  if (!is.null(weights)) attr(out, "weights") <- data.frame(out[, c("target", "position")], weights, check.names = FALSE)
   methods::new("Evaluation", model = name, results = out)
+}
+
+# Stacking weights on the simplex: minimise the mean squared error of the
+# combination plus `shrink` times the error of equal weights times the squared
+# distance to equal weights; softmax parametrisation, started at equal weights.
+stack_weights <- function(M, y, shrink) {
+  K <- ncol(M)
+  if (K == 1L) return(1)
+  eq <- rep(1 / K, K)
+  scale <- mean((y - M %*% eq)^2)
+  f <- function(th) {
+    w <- exp(th - max(th))
+    w <- w / sum(w)
+    mean((y - M %*% w)^2) + shrink * scale * sum((w - eq)^2)
+  }
+  th <- stats::optim(rep(0, K), f, method = "BFGS", control = list(maxit = 500, reltol = 1e-12))$par
+  w <- exp(th - max(th))
+  w / sum(w)
 }
 
 #' @rdname combine_nowcasts

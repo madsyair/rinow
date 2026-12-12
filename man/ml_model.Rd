@@ -7,10 +7,12 @@
 ml_model(
   indicators,
   method = c("lasso", "enet", "rf", "xgb", "sglasso", "nn"),
-  n_lags = 3,
+  n_lags = NULL,
   min_leaf = 5,
   name = NULL,
-  hidden = 3
+  hidden = 3,
+  basis = c("none", "legendre"),
+  degree = 2
 )
 }
 \arguments{
@@ -19,13 +21,19 @@ ml_model(
 \item{method}{One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`,
 `"nn"`.}
 
-\item{n_lags}{Monthly lags per indicator (`"sglasso"` uses six).}
+\item{n_lags}{Monthly lags per indicator; by default 3, or 6 with
+`basis = "legendre"` (`"sglasso"` always uses six).}
 
 \item{min_leaf}{Minimum child weight of 'xgboost' trees.}
 
 \item{name}{Label.}
 
 \item{hidden}{Hidden units of the neural network (`"nn"`).}
+
+\item{basis}{`"none"` (one feature per lag, U-MIDAS) or `"legendre"`
+(lag polynomial, see Details).}
+
+\item{degree}{Degree of the Legendre polynomials (`basis = "legendre"`).}
 }
 \value{
 An `MLModel` object.
@@ -37,7 +45,10 @@ cross-validation over five consecutive time blocks, never random folds.
 }
 \details{
 * `"lasso"`, `"enet"`: penalised regression with 'glmnet' (alpha 1 or 0.5).
-* `"rf"`: random forest with 'ranger' (500 trees).
+* `"rf"`: random forest with 'ranger' (500 trees). It is a quantile
+  regression forest (Meinshausen 2006), so the nowcast comes with an
+  interval: the `(1 - level) / 2` and `(1 + level) / 2` quantiles of the
+  conditional distribution (`level` 0.68, as for the other models).
 * `"xgb"`: gradient boosting with 'xgboost' (depth 2, learning rate 0.05,
   200 rounds, `min_leaf` minimum child weight).
 * `"sglasso"`: sparse-group LASSO MIDAS with 'midasml' (Babii, Ghysels and
@@ -49,8 +60,16 @@ cross-validation over five consecutive time blocks, never random folds.
   cross-validation, and the nowcast averages ten networks started from
   different random weights (seeds 1 to 10), which makes it stable and
   reproducible. The session's random number stream is left unchanged.
+
+With `basis = "legendre"`, the `n_lags` lags of each indicator are
+replaced by their projections on shifted Legendre polynomials of degree 0
+to `degree` (MIDAS weights restricted to a smooth lag polynomial, as in
+sg-LASSO MIDAS), so each indicator gives `degree + 1` features instead of
+`n_lags`. This suits short quarterly samples and every method except
+`"sglasso"`, which always uses the projection.
 }
 \examples{
 ml_model(c("x1", "x2"), "lasso")
 ml_model(c("x1", "x2"), "nn", hidden = 2)
+ml_model(c("x1", "x2"), "xgb", basis = "legendre")
 }

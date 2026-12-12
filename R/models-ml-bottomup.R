@@ -8,7 +8,10 @@
 #' cross-validation over five consecutive time blocks, never random folds.
 #'
 #' * `"lasso"`, `"enet"`: penalised regression with 'glmnet' (alpha 1 or 0.5).
-#' * `"rf"`: random forest with 'ranger' (500 trees).
+#' * `"rf"`: random forest with 'ranger' (500 trees). It is a quantile
+#'   regression forest (Meinshausen 2006), so the nowcast comes with an
+#'   interval: the `(1 - level) / 2` and `(1 + level) / 2` quantiles of the
+#'   conditional distribution (`level` 0.68, as for the other models).
 #' * `"xgb"`: gradient boosting with 'xgboost' (depth 2, learning rate 0.05,
 #'   200 rounds, `min_leaf` minimum child weight).
 #' * `"sglasso"`: sparse-group LASSO MIDAS with 'midasml' (Babii, Ghysels and
@@ -21,30 +24,47 @@
 #'   different random weights (seeds 1 to 10), which makes it stable and
 #'   reproducible. The session's random number stream is left unchanged.
 #'
+#' With `basis = "legendre"`, the `n_lags` lags of each indicator are
+#' replaced by their projections on shifted Legendre polynomials of degree 0
+#' to `degree` (MIDAS weights restricted to a smooth lag polynomial, as in
+#' sg-LASSO MIDAS), so each indicator gives `degree + 1` features instead of
+#' `n_lags`. This suits short quarterly samples and every method except
+#' `"sglasso"`, which always uses the projection.
+#'
 #' @param indicators Monthly indicators.
 #' @param method One of `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"`,
 #'   `"nn"`.
-#' @param n_lags Monthly lags per indicator (`"sglasso"` uses six).
+#' @param n_lags Monthly lags per indicator; by default 3, or 6 with
+#'   `basis = "legendre"` (`"sglasso"` always uses six).
 #' @param min_leaf Minimum child weight of 'xgboost' trees.
 #' @param hidden Hidden units of the neural network (`"nn"`).
+#' @param basis `"none"` (one feature per lag, U-MIDAS) or `"legendre"`
+#'   (lag polynomial, see Details).
+#' @param degree Degree of the Legendre polynomials (`basis = "legendre"`).
 #' @param name Label.
 #' @return An `MLModel` object.
 #' @examples
 #' ml_model(c("x1", "x2"), "lasso")
 #' ml_model(c("x1", "x2"), "nn", hidden = 2)
+#' ml_model(c("x1", "x2"), "xgb", basis = "legendre")
 #' @export
-ml_model <- function(indicators, method = c("lasso", "enet", "rf", "xgb", "sglasso", "nn"), n_lags = 3, min_leaf = 5,
-                     name = NULL, hidden = 3) {
+ml_model <- function(indicators, method = c("lasso", "enet", "rf", "xgb", "sglasso", "nn"), n_lags = NULL,
+                     min_leaf = 5, name = NULL, hidden = 3, basis = c("none", "legendre"), degree = 2) {
   method <- match.arg(method)
+  basis <- match.arg(basis)
+  if (method == "sglasso") basis <- "none" # sg-LASSO projects on its own Legendre basis
+  if (is.null(n_lags)) n_lags <- if (basis == "legendre") 6 else 3
   if (is.null(name)) {
     name <- c(
       lasso = "LASSO", enet = "Elastic net", rf = "Random forest", xgb = "XGBoost",
       sglasso = "sg-LASSO", nn = "Neural network"
     )[[method]]
+    if (basis == "legendre") name <- paste(name, "(Legendre)")
   }
   methods::new("MLModel",
     name = name, indicators = as.character(indicators), method = method,
-    n_lags = if (method == "sglasso") 6 else n_lags, min_leaf = min_leaf, hidden = hidden
+    n_lags = if (method == "sglasso") 6 else n_lags, min_leaf = min_leaf, hidden = hidden,
+    basis = basis, degree = degree
   )
 }
 
@@ -59,6 +79,31 @@ ml_features <- function(v, target, indicators, J) {
   list(X = cbind(y_lag = ylag, X), y = dm$y)
 }
 
+# Shifted Legendre polynomials of degree 0 to `degree` on J equally spaced lag
+# positions in [0, 1] (columns), by the Bonnet recurrence.
+legendre_basis <- function(J, degree) {
+  x <- 2 * seq(0, 1, length.out = J) - 1
+  P <- matrix(0, J, degree + 1L)
+  P[, 1L] <- 1
+  if (degree >= 1L) P[, 2L] <- x
+  if (degree >= 2L) {
+    for (n in 1:(degree - 1L)) P[, n + 2L] <- ((2 * n + 1) * x * P[, n + 1L] - n * P[, n]) / (n + 1)
+  }
+  colnames(P) <- paste0("P", 0:degree)
+  P
+}
+
+# Replace the lags of each indicator by their Legendre projections.
+project_lags <- function(X, indicators, J, degree) {
+  B <- legendre_basis(J, degree)
+  out <- lapply(indicators, function(k) {
+    Z <- X[, paste0(k, "_L", 0:(J - 1L)), drop = FALSE] %*% B
+    colnames(Z) <- paste0(k, "_", colnames(B))
+    Z
+  })
+  cbind(X[, "y_lag", drop = FALSE], do.call(cbind, out))
+}
+
 #' @rdname nowcast
 setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...) {
   pkg <- c(
@@ -69,6 +114,7 @@ setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...)
   target <- check_target(v, target)
   check_names(model@indicators, indicators(v), "indicator")
   fx <- ml_features(v, target, model@indicators, model@n_lags)
+  if (model@basis == "legendre") fx$X <- project_lags(fx$X, model@indicators, model@n_lags, model@degree)
   n <- nrow(fx$X)
   ok <- stats::complete.cases(fx$X[-n, , drop = FALSE]) & !is.na(fx$y[-n])
   Xl <- fx$X[-n, , drop = FALSE][ok, , drop = FALSE]
@@ -76,14 +122,33 @@ setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...)
   xb <- fx$X[n, , drop = FALSE]
   folds <- ceiling(seq_along(yl) / ceiling(length(yl) / 5))
   imp <- numeric()
+  lower <- upper <- NA_real_
+  level <- 0.68
   if (model@method %in% c("lasso", "enet")) {
     fit <- glmnet::cv.glmnet(Xl, yl, alpha = if (model@method == "lasso") 1 else 0.5, foldid = folds)
     point <- as.numeric(stats::predict(fit, xb, s = "lambda.min"))
     cf <- as.matrix(stats::coef(fit, s = "lambda.min"))[-1L, 1L]
     imp <- cf[cf != 0]
   } else if (model@method == "rf") {
-    fit <- ranger::ranger(x = Xl, y = yl, num.trees = 500, importance = "permutation", seed = 1, num.threads = 1)
-    point <- stats::predict(fit, xb, num.threads = 1)$predictions
+    # with quantreg, ranger draws one observation per terminal node with R's
+    # random numbers while training, whatever its own seed: fix and restore them
+    rf <- with_seed(1, {
+      fit <- ranger::ranger(
+        x = Xl, y = yl, num.trees = 500, importance = "permutation", seed = 1, num.threads = 1,
+        quantreg = TRUE
+      )
+      list(
+        fit = fit, point = stats::predict(fit, xb, seed = 1, num.threads = 1)$predictions,
+        q = stats::predict(fit, xb,
+          type = "quantiles", quantiles = c((1 - level) / 2, (1 + level) / 2), seed = 1, num.threads = 1
+        )$predictions
+      )
+    })
+    fit <- rf$fit
+    point <- rf$point
+    q <- rf$q
+    lower <- q[1L, 1L]
+    upper <- q[1L, 2L]
     imp <- sort(fit$variable.importance, decreasing = TRUE)
   } else if (model@method == "xgb") {
     fit <- xgboost::xgb.train(
@@ -115,7 +180,10 @@ setMethod("nowcast", "MLModel", function(model, data, target, as_of = NULL, ...)
     imp <- imp[imp > 0]
   }
   s <- stats::sd(yl - mean(yl)) # rough scale: ML models give no interval; report the target's dispersion
-  new_result(model, v, target, point, details = list(fit = fit, importance = imp, dispersion = s))
+  new_result(model, v, target, point,
+    lower = lower, upper = upper, level = level,
+    details = list(fit = fit, importance = imp, dispersion = s)
+  )
 })
 
 # Neural network for ml_model(method = "nn"): standardised features and target,
