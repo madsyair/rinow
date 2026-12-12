@@ -1,5 +1,10 @@
 # rinow (development version)
 
+* `ml_model(method = "nn")` adds a feed-forward neural network ('nnet', in
+  Suggests) on the U-MIDAS features: one hidden layer of `hidden` units,
+  weight decay chosen by time-block cross-validation, and the average of ten
+  networks with fixed seeds, so nowcasts are reproducible and the session's
+  random numbers are untouched. The interface offers it as "Neural network".
 * Composite indexes and classifications now come from 'cyclind', the new
   name of 'rcli'. `roles_from_rcli()` is renamed `roles_from_cyclind()`;
   the old name still works but is deprecated. 'cyclind' is listed in

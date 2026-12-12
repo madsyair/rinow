@@ -85,12 +85,14 @@ setClass("BayesDFMModel",
 )
 
 #' @rdname NowcastModel-class
-#' @slot method `"lasso"`, `"enet"`, `"rf"`, `"xgb"` or `"sglasso"`.
+#' @slot method `"lasso"`, `"enet"`, `"rf"`, `"xgb"`, `"sglasso"` or `"nn"`.
 #' @slot min_leaf Minimum observations per leaf (`"xgb"`).
+#' @slot hidden Hidden units of the neural network (`"nn"`).
 #' @exportClass MLModel
 setClass("MLModel",
   contains = "NowcastModel",
-  representation(method = "character", n_lags = "numeric", min_leaf = "numeric")
+  representation(method = "character", n_lags = "numeric", min_leaf = "numeric", hidden = "numeric"),
+  prototype(hidden = 3)
 )
 
 #' @rdname NowcastModel-class
@@ -133,8 +135,12 @@ setValidity("FactorModel", function(object) {
   TRUE
 })
 setValidity("MLModel", function(object) {
-  if (!object@method %in% c("lasso", "enet", "rf", "xgb", "sglasso")) {
+  if (!object@method %in% c("lasso", "enet", "rf", "xgb", "sglasso", "nn")) {
     return("Unknown machine-learning method.")
+  }
+  if (length(object@hidden) != 1L || !is.finite(object@hidden) || object@hidden < 1 ||
+    object@hidden != round(object@hidden)) {
+    return("`hidden` must be one positive whole number.")
   }
   TRUE
 })
